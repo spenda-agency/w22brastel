@@ -1,0 +1,6 @@
+# 機密情報を含む実ファイルはコミットしない
+config/settings.md
+config/*.local.md
+*.key
+*.pem
+.env
