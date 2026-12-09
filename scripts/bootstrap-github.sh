@@ -15,14 +15,6 @@ DRY_RUN="${DRY_RUN:-0}"
 MILESTONE_TITLE="My050 24時間留守電メール通知 開通（2026-12-18）"
 MILESTONE_DUE="2026-12-18T23:59:59Z"
 
-run() {
-  if [[ "$DRY_RUN" == "1" ]]; then
-    printf '[dry-run] %s\n' "$*"
-    return 0
-  fi
-  "$@"
-}
-
 command -v gh >/dev/null || { echo "gh CLI が必要です: https://cli.github.com/" >&2; exit 1; }
 
 echo "== リポジトリ: $REPO"
@@ -32,9 +24,11 @@ echo "== ラベルを作成"
 create_label() { # name color description
   if gh api "repos/$REPO/labels/$1" >/dev/null 2>&1; then
     echo "  skip (既存): $1"
+  elif [[ "$DRY_RUN" == "1" ]]; then
+    echo "  [dry-run] ラベル作成: $1"
   else
-    run gh api -X POST "repos/$REPO/labels" \
-      --form-string "name=$1" --form-string "color=$2" --form-string "description=$3" >/dev/null
+    gh api -X POST "repos/$REPO/labels" \
+      -f "name=$1" -f "color=$2" -f "description=$3" >/dev/null
     echo "  created: $1"
   fi
 }
@@ -60,9 +54,9 @@ else
     MS_NUM="0"
   else
     MS_NUM="$(gh api -X POST "repos/$REPO/milestones" \
-      --form-string "title=$MILESTONE_TITLE" \
-      --form-string "due_on=$MILESTONE_DUE" \
-      --form-string "description=日暮里オフィスのMy050着信を24時間留守電で受け、analytics@spenda-c.com へメール通知する。" \
+      -f "title=$MILESTONE_TITLE" \
+      -f "due_on=$MILESTONE_DUE" \
+      -f "description=日暮里オフィスのMy050着信を24時間留守電で受け、analytics@spenda-c.com へメール通知する。" \
       --jq '.number')"
     echo "  created: #$MS_NUM"
   fi
@@ -84,8 +78,8 @@ create_issue() { # title labels body
     return 0
   fi
   local args=(-X POST "repos/$REPO/issues"
-    --form-string "title=$title"
-    --form-string "body=$body"
+    -f "title=$title"
+    -f "body=$body"
     -F "milestone=$MS_NUM")
   local IFS=','
   for l in $labels; do args+=(-f "labels[]=$l"); done
